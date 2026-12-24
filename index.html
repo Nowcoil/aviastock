@@ -1,0 +1,45 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AviaStock</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon180.png"><meta name="theme-color" content="#102542"><meta name="apple-mobile-web-app-capable" content="yes"><style>
+*{box-sizing:border-box}body{--bg:#eff3f8;--fg:#102542;--line:#ced9e5;--card:white;--mut:#50667c;--accent:#00685c;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui;margin:0;overflow-wrap:anywhere}
+body.dark{--bg:#0b1728;--fg:#f1f6ff;--card:#192b42;--line:#42536a;--mut:#b0c1d6;--accent:#63e2cc;color-scheme:dark}
+header{background:#102542;color:white;display:flex;align-items:center;gap:14px;padding:10px 16px;position:sticky;top:0;z-index:2;font-size:20px;font-weight:750}header button{width:48px;background:#243e5d;color:white;border:none;margin:0}header small{margin-left:auto;color:#8de7d8}
+main{margin:auto;max-width:680px;padding:16px 16px 64px}h1{font-size:26px;margin:6px 0 18px}h2{font-size:18px;color:var(--accent)}section,details{padding:14px;background:var(--card);border-radius:16px;margin:10px 0;border:1px solid var(--line)}
+button,input,select{width:100%;padding:12px;border:1px solid var(--line);font:inherit;border-radius:12px;background:var(--card);color:inherit;min-height:48px;margin:5px 0}
+button{font-weight:650;color:var(--accent);cursor:pointer}button:active{opacity:.6}.go{background:#007564;color:white;border:0}.hero{background:#10385a;color:white;text-align:left;font-size:23px;padding:24px 18px;border:0;border-radius:18px}.hero small{color:#86ead7;display:block;font-size:15px;margin-top:10px}
+label,small{color:var(--mut);display:block;font-size:14px}label{margin:9px 0}input[type=checkbox]{width:22px;min-height:22px;vertical-align:middle;accent-color:#008575}summary{cursor:pointer;font-weight:bold}.row{display:flex;gap:6px;align-items:center}.row>*{flex:1;min-width:0}.row button{padding:10px 4px}.hit{border:2px solid #06b399;background:#00ab8714}b{font-size:19px}video,canvas{width:100%;display:block;margin:10px auto}video{max-height:40vh;background:#102542}hr{border:0;border-top:1px solid var(--line)}
+.balance{margin:12px 0;padding:12px;border-radius:12px;background:#00a88b12;font-size:15px}.balance b{color:var(--accent);font-size:17px}.balance small{margin:4px 0}label,select{min-width:0;max-width:100%}.themes{display:flex;gap:5px;margin:8px 0}.themes button{padding:10px 3px;font-size:14px}.themes [aria-pressed=true]{background:#007564;color:white;border-color:#007564}.notice{color:#994309}body.dark .notice{color:#ffcb80}body.dark header,body.dark .hero{background:#203d59}body.dark input,body.dark select{background:#0e2137}body.dark .themes [aria-pressed=true]{background:#67e4cf;color:#082334}button.danger{color:#ab2929}body.dark button.danger{color:#ffaba8}.remaining{font-size:16px;font-weight:650;color:var(--accent);margin-top:6px}
+.flag::before{content:'!'}.flag{display:inline-grid;place-items:center;width:19px;height:19px;line-height:19px;font-weight:800;font-size:14px;border-radius:50%;background:#c22132;color:#fff;vertical-align:middle;margin-left:4px}
+.deficit{color:#bc1830;font-weight:750}
+body.dark .deficit{color:#ff8391}
+body.dark .flag{background:#ff8391;color:#311122}
+.tiles{display:grid;gap:clamp(4px,1.7vw,12px);margin-top:12px}
+.operations{grid-template-columns:repeat(5,minmax(0,1fr))}
+.records{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tile{position:relative;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:12px;padding:14px 1px;margin:0;color:var(--fg);min-height:104px;line-height:1.28;font-size:clamp(11px,3.15vw,16px);font-weight:600;letter-spacing:-.025em;box-shadow:0 2px 4px #10254208}
+.tile svg{width:28px;height:28px;color:var(--accent);stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+.records .tile{font-size:clamp(12px,3.45vw,16px);min-height:118px}
+.records .tile svg{color:#3569a5}
+body.dark .records .tile svg{color:#93c7ff}
+.records .tile span{min-height:2.56em;max-width:6em}
+.tile .flag,.tile .copies{position:absolute;top:5px;right:4px}
+.tile .copies{border-radius:12px;background:#007564;color:white;font-size:11px;padding:2px 5px;min-width:19px}
+@media(max-width:370px){main:has(.tiles){padding-inline:8px}.tile{font-size:clamp(10px,3.15vw,12px)}.records .tile{font-size:clamp(11px,3.45vw,13px)}}
+
+.sheetTitle{display:flex;justify-content:space-between;align-items:center}
+.sheetTitle button{width:auto;font-size:14px;margin:0;min-height:40px;padding:7px 11px}
+#placement .row button{font-size:14px}
+#hint{margin:4px 0 10px;min-height:42px}
+.paperBox{overflow:auto;background:var(--bg);padding:12px;border-radius:12px}
+#paper{position:relative;margin:auto;background:white;box-shadow:0 2px 6px #10254238;color-scheme:light}
+#paper .position{position:absolute;border-radius:4px;padding:1px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;font-size:12px;line-height:1.25;overflow:hidden;box-shadow:inset 0 0 0 1px white}
+.position span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.position strong{font-size:15px}
+.openSlot{color:#516579;background:#f0f5fa;border:1px dashed #a5b2c0}
+.absent{color:#626b74;background:repeating-linear-gradient(135deg,#e1e4e9,#e1e4e9 4px,#f6f7fa 4px,#f6f7fa 9px);text-decoration:line-through}
+.planned{color:#005443;background:#c9f1e5;border-color:#209a82}
+#paper .leading{color:white;background:#00675a;border-color:#004f42}
+#paperStatus{margin-top:12px}
+#paperStatus b{font-size:16px}
+#paperStatus p{margin:6px 0}
+header{padding-top:calc(10px + env(safe-area-inset-top))}main{padding-bottom:calc(60px + env(safe-area-inset-bottom))}.tiles.operations{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{min-height:114px}input,select{font-size:16px}#notice:empty{display:none}</style><header><button onclick="back()">←</button><span onclick="home()">✈　AviaStock</span><small>iOS 1.0.1</small></header><main>Открываем локальный каталог…</main>
+<script src="xlsx.full.min.js"></script><script src="jsQR.js"></script><script src="qrcode.js"></script><script src="jspdf.umd.min.js"></script><script src="sheet.js"></script><script src="fflate.js"></script><script src="mono.js"></script><script src="helpers.js"></script><script src="app.js"></script><script src="core.js"></script><script src="platform.js"></script></html>

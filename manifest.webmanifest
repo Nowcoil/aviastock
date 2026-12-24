@@ -1,0 +1,1 @@
+{"name": "AviaStock", "short_name": "AviaStock", "start_url": "./index.html", "scope": "./", "display": "standalone", "background_color": "#eff3f8", "theme_color": "#102542", "icons": [{"src": "icon180.png", "sizes": "180x180", "type": "image/png"}, {"src": "icon192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon512.png", "sizes": "512x512", "type": "image/png"}]}
