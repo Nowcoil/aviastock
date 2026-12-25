@@ -15,7 +15,7 @@ const ready=s=>!s.initialOnly&&s.loc&&s.sn&&[basic,cons].includes(s.wh)&&(s.wh==
 const key=s=>JSON.stringify([s.pid,s.sn,s.wh,upper(s.owner)])
 function commit(restore=false){
  if(db.ticket&&db.ticket.ids.some(id=>!db.queue[id]))delete db.ticket
- if(emergency)throw Error('Запись заблокирована');let saved=false;try{saved=Host.save(JSON.stringify(db),restore)}catch{}if(!saved){alert('Ошибка сохранения. Проверьте свободное место.');location.reload();throw Error('Запись')}
+ if(emergency)throw Error('Запись заблокирована');saveChanges(JSON.stringify(db),restore)
 }
 let actions=[],back=()=>Host.leave(),stream,epoch=0
 function bind(fn){return 'actions['+(actions.push(fn)-1)+']()'}
@@ -33,7 +33,7 @@ function page(title,prev,html){
  scrollTo(0,0)
 }
 function home(){
- if(emergency)return
+ if(emergency||writingFailed||restoring)return
  const icons={
   catalog:'M3 5h18v4H3z M5 9v11h14V9 M10 13h4',
   add:'M12 3v18 M3 12h18',
@@ -196,7 +196,7 @@ function review(j,prev=null){
  const again=()=>review(j),progress=()=>j.items.filter(x=>x.done).length+' из '+j.items.length+' серий оформлено'
  page('Отбор № '+j.num,prev||(()=>jobs(!!j.end)),()=>'<small>'+time(j.start)+'</small>'+
  (j.end?card(esc(j.status)+' · '+time(j.end)+' · М-11 '+esc(j.m)):field('m','М-11',j.m)+btn('К списку отборов',()=>jobs())+go('Сканировать',()=>scan(j))+btn('Найти вручную',()=>manual(j,again)))+
- (j.end?'':btn('Приостановить',()=>jobs()))+'<h2 id=progress>'+progress()+'</h2>'+j.items.map((i,n)=>card(info(i)+'<p><b>К выдаче · '+i.amount+'</b>'+'</p>'+
+ pickActions(j)+(j.end?'':btn('Приостановить',()=>jobs()))+'<h2 id=progress>'+progress()+'</h2>'+j.items.map((i,n)=>card(info(i)+'<p><b>К выдаче · '+i.amount+'</b>'+'</p>'+
  (j.end?(i.done?'✓ Оформлено в 1С':j.status==='Частично отменён'?'Отменена':'Без отметки 1С'):check('done'+n,'Оформлено в 1С',i.done,()=>{
  i.done=$('done'+n).checked;commit();$('done'+n).closest('section').classList.toggle('hit',i.done);$('progress').textContent=progress()
  })+row(btn('Изменить',()=>amount(j,i,again,true)),btn('Удалить',()=>{if(confirm((i.done?'Подтвердите, что выдача этой позиции отменена в 1С. ':'')+(j.items.length===1?'Удалить последнюю строку и пустой отбор без записи в историю?':'Удалить строку?'))){j.items.splice(n,1);if(!j.items.length){discardEmpty(j);return jobs()}commit();again()}}))),i.done)).join('')+
@@ -222,7 +222,7 @@ function amount(j,s,next,editing=false){
  
  (old&&!editing?row(go('Прибавить',()=>put(true)),btn('Заменить',()=>put(false))):go(editing?'Сохранить':'Добавить',()=>put(false)))+btn('Отмена',next))
 }
-function manual(j,next){catalog(false,s=>j?amount(j,s,next):edit(part(s.pid),s,home),next)}
+
 let lastCodeTime=0,sound
 function beep(){
  if(!db.cfg.beep)return
@@ -433,7 +433,7 @@ function excel(){
  let cols=headings.map((_,i)=>$('col'+i).selectedIndex-1)
  if(cols[0]<0||cols[1]<0||new Set(cols.filter(x=>x>=0)).size!==cols.filter(x=>x>=0).length)return alert('Выберите разные колонки. P/N и наименование обязательны.')
  const r=prepare(rows,n,cols),report=card(r.summary)+r.notes.map(x=>'<p>'+esc(x)+'</p>').join('')
- $('report').innerHTML=go('Подтвердить импорт',()=>{if(r.records.some(s=>s.day&&s.day<today())&&!confirm('Количество указано на прошлую дату. Импортировать справочные сведения?'))return;applyImport(r);page('Импорт завершён',()=>catalog(),()=>btn('В каталог',()=>catalog())+report)})+report
+ $('report').innerHTML=go('Подтвердить импорт',async()=>{if(r.records.some(s=>s.day&&s.day<today())&&!confirm('Количество указано на прошлую дату. Импортировать справочные сведения?'))return;applyImport(r);await pending;if(writingFailed)return;page('Импорт завершён',()=>catalog(),()=>btn('В каталог',()=>catalog())+report)})+report
  $('report').scrollIntoView()
  })+'<div id=report></div>'
  }

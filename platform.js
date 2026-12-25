@@ -10,13 +10,13 @@ function store(data,restore){
  r.onsuccess=()=>{
  if((r.result||0)!==version)return tx.abort()
  const prev=s.get(1)
- prev.onsuccess=()=>{if(prev.result)s.put(prev.result,restore?2:3);s.put(data,1);s.put(version+1,'version')}
+ prev.onsuccess=()=>{if(prev.result!==undefined)s.put(prev.result,restore?2:3);s.put(data,1);s.put(version+1,'version')}
  }
  })
 }
 function sendWeb(encoded,mode,pdf){
- const type=pdf?'application/pdf':'application/json'
- const file=new File([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))],'AviaStock_'+today()+'_'+Date.now()+(pdf?'.pdf':'.json'),{type})
+ const type=pdf==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':pdf?'application/pdf':'application/json'
+ const file=new File([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))],'AviaStock_'+today()+'_'+Date.now()+(pdf==='xlsx'?'.xlsx':pdf?'.pdf':'.json'),{type})
  if(mode==='share'&&navigator.canShare?.({files:[file]})){navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')alert('Используйте сохранение в Файлы')});return true}
  const a=document.createElement('a');a.href=URL.createObjectURL(file)
  if(['print','view'].includes(mode)){a.target='_blank';if(mode==='print')void 0}
@@ -24,18 +24,16 @@ function sendWeb(encoded,mode,pdf){
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),180000);return true
 }
 async function webDB(){
- window.Host={leave:()=>{},send:sendWeb,save:(data,restore)=>{
- pending=pending.then(()=>store(data,restore)).catch(e=>{failed=true;alert(e.message);location.reload();throw e})
- return true}}
+ window.Host={leave:()=>{},send:sendWeb}
  return new Promise((resolve,reject)=>{
  let r=indexedDB.open('aviastock',1)
  r.onupgradeneeded=()=>r.result.createObjectStore('stock')
  r.onerror=()=>reject(r.error)
  r.onsuccess=()=>{
  storage=r.result
- const s=storage.transaction('stock').objectStore('stock'),v=s.get('version'),a=s.get(1)
- a.onsuccess=()=>{version=v.result||0;resolve(a.result||'')}
- a.onerror=()=>reject(a.error)
+ try{const s=storage.transaction('stock').objectStore('stock'),v=s.get('version'),a=s.get(1)
+ a.transaction.oncomplete=()=>{version=v.result||0;resolve(a.result===undefined?'':a.result)};a.transaction.onabort=()=>reject(Error('Ошибка чтения IndexedDB'))
+ a.onerror=()=>reject(a.error)}catch(e){reject(e)}
  }
  })
 }
@@ -52,7 +50,7 @@ function backupUI(){
  return (native&&Host.hasLegacy?.()?btn('Выгрузить архив до перехода на 2.0',async()=>Host.send(encode(await envelope(Host.load(4))),'save',false)):'')+card('<b>Резервное копирование</b><small>Последний подтверждённый экспорт · '+(db.exported?time(db.exported):'нет')+'<br>Позиций · '+db.parts.length+' · серий · '+db.series.length+' · отборов · '+db.jobs.length+'</small>'+
  btn('Сохранить файл',()=>backup('save'))+btn('Поделиться',()=>backup('share'))+
  (requested?go('Подтверждаю сохранение файла',()=>{if(confirm('Проверили файл вне приложения?')){requested=false;db.exported=now();delete db.snooze;commit();settings()}}):'')+
- field('restore','Восстановить из файла','','file')+field('days','Напоминать через дней · 0 отключает',db.days,'number')+
+ btn('Выгрузить страховочную копию',safetyFile)+field('restore','Восстановить из файла','','file')+field('days','Напоминать через дней · 0 отключает',db.days,'number')+
  btn('Сохранить период',()=>{if(!valid(val('days'),0)||+val('days')>3650)return alert('Укажите 0–3650 дней');db.days=+val('days');delete db.snooze;commit();settings()}))
 }
 async function readBackup(file){
@@ -64,18 +62,21 @@ async function readBackup(file){
  if(b.format==='AviaStock'&&(![5,6].includes(b.version)||b.stock?.version!==b.version||!Number.isFinite(Date.parse(b.created))))throw Error('Несовместимая версия копии')
  if(b.format&&b.format!=='AviaStock')throw Error('Неизвестный формат');if(!b.format&&![1,2,3,4].includes(b.version))throw Error('Неизвестный формат')
  const d=b.format?migrate(b.stock):migrate(b)
- page('Восстановление',settings,()=>card('Позиций · '+d.parts.length+' · серий · '+d.series.length+' · отборов · '+d.jobs.length+'<p>Все текущие данные будут заменены. Сначала можно сохранить страховочную копию и заново выбрать файл.</p>')+
+ page('Восстановление',settings,()=>card('Позиций · '+d.parts.length+' · серий · '+d.series.length+' · отборов · '+d.jobs.length+'<p>Все текущие данные будут заменены. Перед заменой предыдущая база сохраняется внутри приложения. Следующее восстановление заменит этот снимок. Для отдельной копии сохраните текущие данные и снова выберите файл.</p>')+
  btn('Сохранить текущие данные',()=>backup('save'))+go('Заменить данные',async()=>{
- if(!confirm('Заменить текущие данные без объединения?'))return
+ if(!confirm('Сохранить страховочный снимок и заменить текущие данные без объединения?'))return
  try{await replaceStock(d)}catch(e){alert(e.message)}
  })+btn('Отмена',settings))
  }catch(e){alert('Копия отклонена. '+e.message)}
 }
 async function replaceStock(d){
+ if(restoring)return
+ restoring=true;main.inert=true
+ try{
  await pending
+ if(writingFailed)throw Error('Сначала сохраните изменения')
  const data=JSON.stringify(d)
- main.inert=true
- try{if(native?!Host.save(data,true):!await store(data,true))throw Error('Запись не выполнена')}finally{main.inert=false}
+ if(native?!Host.save(data,true):!await store(data,true))throw Error('Запись не выполнена')}finally{restoring=false;main.inert=writingFailed}
  requested=false;db=d;resetIndex();emergency=false;home()
 }
 function notices(){
@@ -90,16 +91,17 @@ async function prepareOffline(){
  const offer=()=>{updateWorker=r.waiting;notices()}
  if(r.waiting)offer()
  r.onupdatefound=()=>{const w=r.installing;w.onstatechange=()=>{if(w.state==='installed'&&r.active)setTimeout(offer,200)}}
- sw.oncontrollerchange=()=>{if(updateWorker)location.reload()}
+ sw.oncontrollerchange=()=>{if(updateWorker&&!writingFailed&&!restoring)location.reload()}
  await sw.ready;offline=''
  }catch{offline='Автономный режим не готов. Проверьте HTTPS и доступ к хранилищу.'}
  notices()
 }
 async function boot(){
+ let raw
  try{
  if(!native)prepareOffline()
- let raw=native?Host.load(1):await webDB()
- if(typeof raw!=='string')throw Error('Хранилище недоступно')
+ raw=native?Host.load(1):await webDB()
+ if(typeof raw!=='string'||(!native&&version&&raw===''))throw Error('Хранилище недоступно')
  db=defaults()
  if(raw){
  const src=JSON.parse(raw),d=migrate(src)
@@ -116,9 +118,9 @@ async function boot(){
  db=d
  }
  emergency=false;matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);home()
- }catch(e){main.textContent='База не изменена. Ошибка открытия · '+e.message
- if(native&&Host.load(1)){const b=document.createElement('button');b.textContent='Выгрузить исходные данные';b.onclick=async()=>Host.send(encode(await envelope(Host.load(1))),'save',false);main.append(b)}}
+ }catch(e){await openFailure(e,raw)}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){stream.getTracks().forEach(t=>t.stop());epoch++;if($('msg'))$('msg').textContent='Камера остановлена. Нажмите «Перезапустить камеру».'}})
 boot()
+
 
